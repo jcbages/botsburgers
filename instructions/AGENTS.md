@@ -25,7 +25,8 @@ Do not turn a question or audit into implementation without a request to change 
 - Work on `main` by default. Create or switch to another branch only when explicitly
   requested, including PR workflows. Finish branch work by merging back when authorized.
 - Commit this session's changes before handing off implementation; use `$gene` in
-  Codex or `/gene` in Claude Code. Push only when requested. A best-effort commit may
+  Codex or `/gene` in Claude Code; on `main`, gene rebases onto the latest remote
+  `main` and pushes, which counts as authorized. A best-effort commit may
   contain unfinished work; describe failures and omissions honestly.
 - Commit only changes this session made; the `gene` skill has the steps. Exclude
   ambiguous changes and report them. Never sweep the shared index into a commit.

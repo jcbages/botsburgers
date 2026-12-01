@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Rebase local main onto the latest origin/main, then push it, so another machine
+# can resume from the remote at any time.
+#
+#   sync-push              fetch, rebase if behind, push main
+#   sync-push --dry-run    show what would be rebased and pushed
+#
+# Other sessions' uncommitted edits ride through the rebase via --autostash. A
+# rebase conflict aborts, restoring main and those edits, and nothing is pushed.
+# Never force-pushes.
+set -euo pipefail
+
+DRY=0
+case "${1:-}" in
+  -n|--dry-run) DRY=1 ;;
+  -h|--help)    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  "") ;;
+  *) echo "sync-push: unknown argument $1" >&2; exit 2 ;;
+esac
+
+remote="origin"
+branch="$(git symbolic-ref --quiet --short HEAD)" || { echo "sync-push: detached HEAD" >&2; exit 1; }
+[ "$branch" = main ] || { echo "sync-push: on '$branch', not main; push branches through the PR flow" >&2; exit 1; }
+if [ -d "$(git rev-parse --git-path rebase-merge)" ] || [ -d "$(git rev-parse --git-path rebase-apply)" ]; then
+  echo "sync-push: a rebase is already in progress" >&2; exit 1
+fi
+
+git fetch --quiet "$remote" main
+upstream="$remote/main"
+
+behind="$(git rev-list --count "HEAD..$upstream")"
+ahead="$(git rev-list --count "$upstream..HEAD")"
+echo "sync-push: $ahead local commit(s) to push, $behind new on $upstream"
+
+if [ "$DRY" = 1 ]; then
+  git log --oneline "$upstream..HEAD"
+  exit 0
+fi
+
+if [ "$behind" -gt 0 ]; then
+  if ! git rebase --autostash "$upstream"; then
+    git rebase --abort || true
+    echo "sync-push: rebase onto $upstream conflicted; aborted, main left as it was, nothing pushed" >&2
+    exit 1
+  fi
+fi
+
+[ "$(git rev-list --count "$upstream..HEAD")" -gt 0 ] || { echo "sync-push: nothing to push"; exit 0; }
+git push "$remote" main

@@ -17,7 +17,7 @@ changed hooks under `/hooks`.
 
 | Skill | Job |
 |---|---|
-| `gene` | Commit this session's work |
+| `gene` | Commit this session's work, rebase onto `origin/main`, push |
 | `mr-fischoeder` | Review a diff or PR |
 | `mr-frond` | Open a pull request |
 | `teddy` | Address review feedback, rebase PRs |

@@ -31,7 +31,7 @@ to that directory, including `../_shared/`.
 
 - `bob`, `tina`, `louise`: rotating work personas with ASCII art, picked at session
   start by `hooks/session_start_persona_pick.sh` or named by the user.
-- `gene`: scoped local commit; push only on explicit request; truthful ticket state.
+- `gene`: scoped commit, then rebase onto `origin/main` and push `main`; truthful ticket state.
   Bundles the ledger tools in `skills/gene/scripts/` so they work from any project.
 - `linda`: scoped Linear tickets on explicit request.
 - `mr-frond`: package a recorded session delta into a PR.
@@ -68,7 +68,8 @@ to that directory, including `../_shared/`.
   survive a gc run from another worktree.
 - `skills/gene/scripts/mine`: inspect the session record; `commit-mine`: private-index replay and
   compare-and-swap commit with the repository's commit hooks, then a locked shared-index update
-  for committed paths nobody staged.
+  for committed paths nobody staged. `sync-push`: fetch, `--autostash` rebase onto
+  `origin/main` (aborting on conflict), then push `main`; tested by `hooks/test/sync_push_test.sh`.
   Neither dirty filenames nor command-duration snapshots establish ownership. Unsupported or ambiguous edits must not be committed as verified.
 - `hooks/lib/bash_command.sh`: shared command/path parsing for action guards.
 - `shell/statusline.sh`: optional Claude display.
