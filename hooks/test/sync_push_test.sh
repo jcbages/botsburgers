@@ -43,6 +43,8 @@ run; check "exits 0" "[ \$? -eq 0 ]"
 check "remote has both commits, linear" "[ \"\$(git --git-dir=$ROOT/remote.git log --oneline main | wc -l | tr -d ' ')\" = 3 ]"
 check "remote main is local main" "[ \"\$(remote_head)\" = \"\$(git -C $ROOT/here rev-parse HEAD)\" ]"
 check "no merge commit" "[ -z \"\$(git -C $ROOT/here rev-list --merges HEAD)\" ]"
+check "no temp worktree left" "[ \"\$(git -C $ROOT/here worktree list | wc -l | tr -d ' ')\" = 1 ]"
+check "working tree clean" "[ -z \"\$(git -C $ROOT/here status --porcelain)\" ]"
 
 echo "== another session's uncommitted edit survives the rebase =="
 setup
@@ -63,11 +65,35 @@ here_commit shared.txt "here wins"
 before="$(git -C "$ROOT/here" rev-parse HEAD)"; remote_before="$(remote_head)"
 printf 'in flight\n' > "$ROOT/here/other.txt"
 run; check "exits non-zero" "[ \$? -ne 0 ]"
-check "says it aborted" "grep -q 'aborted' $ROOT/out"
+check "says it conflicted" "grep -q 'conflicted' $ROOT/out"
 check "local main unchanged" "[ \"\$(git -C $ROOT/here rev-parse HEAD)\" = \"$before\" ]"
 check "remote untouched" "[ \"\$(remote_head)\" = \"$remote_before\" ]"
 check "no rebase in progress" "[ ! -d $ROOT/here/.git/rebase-merge ] && [ ! -d $ROOT/here/.git/rebase-apply ]"
 check "other session's edit restored" "[ \"\$(cat $ROOT/here/other.txt)\" = 'in flight' ]"
+
+echo "== uncommitted edit overlapping an upstream change: refuses, touches nothing =="
+setup
+there_commit shared.txt "upstream"
+here_commit other.txt "mine"
+before="$(git -C "$ROOT/here" rev-parse HEAD)"; remote_before="$(remote_head)"
+printf 'in flight\n' > "$ROOT/here/shared.txt"
+run; check "exits non-zero" "[ \$? -ne 0 ]"
+check "edit untouched on disk" "[ \"\$(cat $ROOT/here/shared.txt)\" = 'in flight' ]"
+check "no stash left behind" "[ -z \"\$(git -C $ROOT/here stash list)\" ]"
+check "no unmerged paths" "[ -z \"\$(git -C $ROOT/here diff --name-only --diff-filter=U)\" ]"
+check "local main unchanged" "[ \"\$(git -C $ROOT/here rev-parse HEAD)\" = \"$before\" ]"
+check "remote untouched" "[ \"\$(remote_head)\" = \"$remote_before\" ]"
+check "no temp worktree left" "[ \"\$(git -C $ROOT/here worktree list | wc -l | tr -d ' ')\" = 1 ]"
+
+echo "== another session's staged edit stays staged =="
+setup
+there_commit other.txt "from there"
+here_commit shared.txt "from here"
+printf 'staged\n' > "$ROOT/here/new.txt"; git -C "$ROOT/here" add new.txt
+run; check "exits 0" "[ \$? -eq 0 ]"
+check "still staged" "git -C $ROOT/here diff --cached --name-only | grep -qx new.txt"
+check "pushed" "[ \"\$(remote_head)\" = \"\$(git -C $ROOT/here rev-parse HEAD)\" ]"
+check "index matches HEAD apart from the staged file" "[ \"\$(git -C $ROOT/here diff --cached --name-only)\" = new.txt ]"
 
 echo "== up to date: pushes local commits without rebasing =="
 setup

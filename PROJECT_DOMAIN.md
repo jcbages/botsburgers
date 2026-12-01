@@ -68,8 +68,10 @@ to that directory, including `../_shared/`.
   survive a gc run from another worktree.
 - `skills/gene/scripts/mine`: inspect the session record; `commit-mine`: private-index replay and
   compare-and-swap commit with the repository's commit hooks, then a locked shared-index update
-  for committed paths nobody staged. `sync-push`: fetch, `--autostash` rebase onto
-  `origin/main` (aborting on conflict), then push `main`; tested by `hooks/test/sync_push_test.sh`.
+  for committed paths nobody staged. `sync-push`: fetch, rebase in a throwaway worktree,
+  compare-and-swap `main`, then a two-tree `read-tree -m -u` that refuses when upstream touches
+  dirty or staged paths (never stash/reset); push only after that lands. Tested by
+  `hooks/test/sync_push_test.sh`.
   Neither dirty filenames nor command-duration snapshots establish ownership. Unsupported or ambiguous edits must not be committed as verified.
 - `hooks/lib/bash_command.sh`: shared command/path parsing for action guards.
 - `shell/statusline.sh`: optional Claude display.
