@@ -8,12 +8,12 @@ The server holds the backup credentials, so whoever takes the server can also de
 storage refuses it. Litestream needs to delete (compaction, retention), so give it write keys and let the
 bucket hold deleted data back:
 
-- **S3:** turn on versioning and expire *noncurrent* versions after the restore window (30 days), plus expired delete markers and incomplete
-  multipart uploads. The server's
-  IAM user gets only `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` and `s3:ListBucket` on that bucket: never
-  `s3:DeleteObjectVersion`, `s3:PutBucketVersioning`, `s3:PutLifecycleConfiguration` or `s3:PutBucketPolicy`.
-  A delete from the server then leaves a recoverable version. Check every other IAM user whose keys sit on the
-  server too, or deny those actions on the bucket policy for all but the admin.
+- **S3:** turn on versioning and expire *noncurrent* versions after the restore window (30 days), plus expired
+  delete markers and incomplete multipart uploads. The server's IAM user gets only `s3:GetObject`, `s3:PutObject`,
+  `s3:DeleteObject` and `s3:ListBucket` on that bucket: never `s3:DeleteObjectVersion`, `s3:PutBucketVersioning`,
+  `s3:PutLifecycleConfiguration` or `s3:PutBucketPolicy`. A delete from the server then leaves a recoverable
+  version. Check every other IAM user whose keys sit on the server too, or deny those actions on the bucket policy
+  for all but the admin.
 - **Cloudflare R2** has no versioning: add a bucket lock rule (14 days) and set Litestream's `retention` to the
   lock plus a snapshot interval plus two days (`408h` with `snapshot-interval: 24h`), so its hourly retention pass
   doesn't reach a locked file. Litestream 0.3 rewrites an idle database's snapshot under the same key, which the
