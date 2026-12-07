@@ -29,5 +29,6 @@ Load only a reference that helps the current decision:
 | Rails-specific review pitfalls | [Bug checklist](references/bug-checklist.md) |
 | Resource routes and namespaces | [Routing](references/routing.md) |
 | Existing styles and reusable components | [CSS](references/css.md) |
+| Kamal deploys, server access, backups | [Deploy](references/deploy.md) |
 
 For version-sensitive behavior, check the installed versions and current official documentation when needed; examples here are not a substitute for that check.
